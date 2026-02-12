@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 
 	"go-wallet/internal/config"
 	"go-wallet/internal/database"
@@ -62,7 +63,7 @@ func startServer(cfg *config.Config) {
 	defer db.Close()
 
 	r := chi.NewRouter()
-
+	r.Use(middleware.Recoverer)
 	// ------------------------
 	// Health Check
 	// ------------------------
@@ -81,13 +82,15 @@ func startServer(cfg *config.Config) {
 		})
 	})
 
-	walletRepo := repositories.NewWalletRepository(db)
-	transactionRepo := repositories.NewTransactionRepository()
+	r.Route("/api/v1", func(r chi.Router) {
+		walletRepo := repositories.NewWalletRepository(db)
+		transactionRepo := repositories.NewTransactionRepository()
 
-	walletService := wallet.NewService(db, walletRepo, transactionRepo)
-	walletHandler := wallet.NewHandler(walletService)
+		walletService := wallet.NewService(db, walletRepo, transactionRepo)
+		walletHandler := wallet.NewHandler(walletService)
 
-	wallet.RegisterRoutes(r, walletHandler)
+		wallet.RegisterRoutes(r, walletHandler)
+	})
 
 	log.Printf("server running on port %s", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))

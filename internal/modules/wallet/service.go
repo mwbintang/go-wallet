@@ -36,7 +36,7 @@ func (s *Service) Withdraw(
 ) (decimal.Decimal, error) {
 
 	if amount.LessThanOrEqual(decimal.Zero) {
-		return decimal.Zero, errors.New("amount must be greater than zero")
+		return decimal.Zero, errors.New("Amount must be greater than zero")
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -49,13 +49,13 @@ func (s *Service) Withdraw(
 	wallet, err := s.walletRepo.GetWalletForUpdate(ctx, tx, userID)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return decimal.Zero, errors.New("wallet not found")
+			return decimal.Zero, errors.New("Wallet not found")
 		}
 		return decimal.Zero, err
 	}
 
 	if wallet.Balance.LessThan(amount) {
-		return decimal.Zero, errors.New("insufficient balance")
+		return decimal.Zero, errors.New("Insufficient balance")
 	}
 
 	newBalance := wallet.Balance.Sub(amount)
@@ -100,7 +100,7 @@ func (s *Service) GetBalance(
 	wallet, err := s.walletRepo.GetWallet(ctx, userID)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return decimal.Zero, errors.New("wallet not found")
+			return decimal.Zero, errors.New("Wallet not found")
 		}
 		return decimal.Zero, err
 	}
