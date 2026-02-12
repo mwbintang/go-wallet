@@ -8,8 +8,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"wallet-service/internal/config"
-	"wallet-service/internal/database"
+	"go-wallet/internal/config"
+	"go-wallet/internal/database"
+	"go-wallet/internal/modules/wallet"
+	"go-wallet/internal/repositories"
 )
 
 type HealthResponse struct {
@@ -31,6 +33,7 @@ func main() {
 
 			database.RunSeed(db)
 			return
+
 		case "migrate":
 			if len(os.Args) < 3 {
 				log.Fatal("Specify migrate command: up | down")
@@ -48,7 +51,6 @@ func main() {
 		}
 	}
 
-	// Default behavior → start server
 	startServer(cfg)
 }
 
@@ -61,6 +63,9 @@ func startServer(cfg *config.Config) {
 
 	r := chi.NewRouter()
 
+	// ------------------------
+	// Health Check
+	// ------------------------
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		if err := db.Ping(); err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
@@ -75,6 +80,14 @@ func startServer(cfg *config.Config) {
 			Status: "ok",
 		})
 	})
+
+	walletRepo := repositories.NewWalletRepository(db)
+	transactionRepo := repositories.NewTransactionRepository()
+
+	walletService := wallet.NewService(db, walletRepo, transactionRepo)
+	walletHandler := wallet.NewHandler(walletService)
+
+	wallet.RegisterRoutes(r, walletHandler)
 
 	log.Printf("server running on port %s", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))

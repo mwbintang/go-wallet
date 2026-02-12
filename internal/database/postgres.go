@@ -6,7 +6,7 @@ import (
 
 	_ "github.com/lib/pq"
 
-	"wallet-service/internal/config"
+	"go-wallet/internal/config"
 )
 
 func NewPostgresDB(cfg *config.Config) (*sql.DB, error) {
